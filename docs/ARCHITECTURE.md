@@ -1,8 +1,8 @@
 # Architecture
 
 How the code is organised and how the pieces fit together. For *why* each choice was made,
-see [DESIGN_RATIONALE.md](DESIGN_RATIONALE.md). For measurements, see [report.md](REPORT.md)
-and [report_details.md](REPORT_DETAILS.md).
+see [DESIGN_RATIONALE.md](DESIGN_RATIONALE.md). For measurements, see [REPORT.md](REPORT.md)
+and [REPORT_DETAILS.md](REPORT_DETAILS.md).
 
 ## 1. What the system is
 

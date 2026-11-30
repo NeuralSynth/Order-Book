@@ -2,8 +2,8 @@
 
 Each decision below is written as **Decision → Cause → Alternatives rejected → Consequence /
 cost**. The *cause* is the reason the decision follows from the problem, not just a
-preference. Measurements are summarised in [report.md](REPORT.md), with the supporting
-evidence in [report_details.md](REPORT_DETAILS.md). Structure and complexity are described in
+preference. Measurements are summarised in [REPORT.md](REPORT.md), with the supporting
+evidence in [REPORT_DETAILS.md](REPORT_DETAILS.md). Structure and complexity are described in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
 Where a claim is a hypothesis or an expectation rather than something measured, it says so.
