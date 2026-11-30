@@ -2,7 +2,7 @@
 
 Detailed measurements and checks behind the analysis in `docs/report.md`. All figures come from `results/wsl/` (and, where stated, `results/windows-dryrun/`).
 
-**Authors:** Shreyas S [shreyas.24bcs10401@sst.scaler.com](mailto:shreyas.24bcs10401@sst.scaler.com) 24BCS10401
+**Authors:** Shreyas S
 
 ## 1. Setup
 
