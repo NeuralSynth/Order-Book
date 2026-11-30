@@ -2,8 +2,8 @@
 
 Each decision below is written as **Decision → Cause → Alternatives rejected → Consequence /
 cost**. The *cause* is the reason the decision follows from the problem, not just a
-preference. Measurements are summarised in [report.md](report.md), with the supporting
-evidence in [report_details.md](report_details.md). Structure and complexity are described in
+preference. Measurements are summarised in [report.md](REPORT.md), with the supporting
+evidence in [report_details.md](REPORT_DETAILS.md). Structure and complexity are described in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
 Where a claim is a hypothesis or an expectation rather than something measured, it says so.
@@ -86,7 +86,7 @@ Where a claim is a hypothesis or an expectation rather than something measured, 
   (B: `std::map<id>::find` 32.5% of samples against under 2% for its level search; A: hash
   bucket search 10.8% against 3.4% for its level lookup). For **add in A** it does not: the two
   level-map lookups take 21.9%, more than the hash insert (7.1%). The assumption that A's add is
-  allocation-bound was wrong (`malloc` + `free` ≈ 1.2%). Details are in `report_details.md` §2.2.
+  allocation-bound was wrong (`malloc` + `free` ≈ 1.2%). Details are in `REPORT_DETAILS.md` §2.2.
 * **Consequence for verification.** A planted bug in a rarely-run path passed the graded
   workload, so verification gained a thin-book workload that forces those paths (D23).
 

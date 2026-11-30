@@ -1,6 +1,6 @@
 # results/
 
-Raw outputs produced on the author's machine. Every number in `docs/report.md` and `docs/report_details.md` traces back
+Raw outputs produced on the author's machine. Every number in `../docs/REPORT.md` and `../docs/REPORT_DETAILS.md` traces back
 to a file here. Nothing in this folder is typed in or edited by hand.
 
 ## Layout

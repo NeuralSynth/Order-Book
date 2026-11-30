@@ -64,7 +64,7 @@ scripts/run_bench.sh                                         # timing: results/b
 scripts/run_perf.sh                                          # perf stat + record: results/perf_*
 ```
 
-The measurements used in `docs/report.md` were produced this way under WSL2 with
+The measurements used in `docs/REPORT.md` were produced this way under WSL2 with
 `RESULTS_DIR=results/wsl`; see `results/README.md` for what that environment could and
 could not measure (no hardware counters).
 
@@ -151,8 +151,8 @@ TAG=scrambled BENCH_ARGS="--ids scrambled" scripts/run_bench.sh   # 5 processes 
 |----------|----------|
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Code layout, data model, the three implementations, complexity, verification and benchmark design |
 | [`docs/DESIGN_RATIONALE.md`](docs/DESIGN_RATIONALE.md) | Why each design decision was made: cause, rejected alternatives, cost |
-| [`docs/report.md`](docs/report.md) | The 1.5-page report: results table and analysis (11.1–11.6) |
-| [`docs/report_details.md`](docs/report_details.md) | Evidence behind the report: data-quality checks, profiles, substitute experiments, claim → evidence table |
+| [`docs/REPORT.md`](docs/REPORT.md) | The 1.5-page report: results table and analysis (11.1–11.6) |
+| [`docs/REPORT_DETAILS.md`](docs/REPORT_DETAILS.md) | Evidence behind the report: data-quality checks, profiles, substitute experiments, claim → evidence table |
 | [`results/README.md`](results/README.md) | What each raw result file is and how it was produced |
 
 Every number in the report comes from a file in `results/`.

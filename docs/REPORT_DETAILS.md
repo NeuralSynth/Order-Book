@@ -1,6 +1,6 @@
 # Order Book: Supporting Evidence
 
-Detailed measurements and checks behind the analysis in `docs/report.md`. All figures come from `results/wsl/` (and, where stated, `results/windows-dryrun/`).
+Detailed measurements and checks behind the analysis in `REPORT.md`. All figures come from `results/wsl/` (and, where stated, `results/windows-dryrun/`).
 
 **Authors:** Shreyas S
 
@@ -195,7 +195,7 @@ sequential, which is kind to trees and hash tables. Replaying the identical book
 with scrambled ids (same checksum) slows A by ×1.33, B by ×2.77 and C by ×1.17. The
 scrambled-id and thin-book runs are non-graded variants, reported separately in §2.3.
 
-## 4. Claim → evidence checklist (for the analysis in `docs/report.md`)
+## 4. Claim → evidence checklist (for the analysis in `REPORT.md`)
 
 | Claim in the text                                            | Evidence (file + counter / symbol)                                                                    | Supported?                                                             |
 |--------------------------------------------------------------|-------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------|

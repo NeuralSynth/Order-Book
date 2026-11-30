@@ -7,7 +7,7 @@
 plus 10,000 depth-query pairs. Times are medians of 5 fresh processes (12 ns clock). All
 three books match a naive oracle on every operation, also under ASan/UBSan. WSL2 exposes no
 hardware counters, so IPC, branch and cache figures are *not supported*; 11.2–11.3 use
-substitute evidence instead. Supporting data: `docs/report_details.md`, raw files in
+substitute evidence instead. Supporting data: `REPORT_DETAILS.md`, raw files in
 `results/wsl/`.
 
 |                                               | A: `map` levels + `unordered_map` | B: sorted vector + `map<id>` | C: array + bitmap + open addressing |
