@@ -1,9 +1,19 @@
 # Low-Latency Order Book
 
+[![CI](https://github.com/NeuralSynth/Order-Book/actions/workflows/ci.yml/badge.svg)](https://github.com/NeuralSynth/Order-Book/actions/workflows/ci.yml)
+
 Three implementations of a single-instrument resting order book (add / cancel /
 BBO / depth, no matching), plus one benchmark + verification binary.
 
-- **Name / SST email / roll number:** Shreyas S [shreyas.24bcs10401@sst.scaler.com](shreyas.24bcs10401@sst.scaler.com) 24BCS10401
+## Result
+
+Array+bitmap book is 5.9x faster than `std::map` and 6.7x faster than the sorted vector (27 ms vs 161/184 ms, 1M ops)
+
+| Design | Levels / orders | Trade-off |
+|--------|-----------------|-----------|
+| **A** | `std::map` levels, `unordered_map` orders | Simple and standard. Every op pays tree pointer-chasing plus node allocation. |
+| **B** | sorted `vector` levels, `std::map` orders | Cache-friendly depth walks, but an O(L) shift when a level appears or empties and a tree lookup on every cancel. |
+| **C** | flat tick array + bitmap, open-addressing orders | Fastest (O(1) ops), but needs a bounded price range and pre-sized memory. |
 
 ## Build
 
@@ -26,9 +36,9 @@ g++ -std=c++17 -O2 -DNDEBUG -Wall -Wextra -Wpedantic -Iinclude -Isrc \
     src/bench.cpp src/workload.cpp src/verify.cpp -o build/bench
 ```
 
-CMake alternative (Linux): `cmake -S . -B build/cmake && cmake --build build/cmake`.
+CMake alternative: `cmake -S . -B build/cmake && cmake --build build/cmake`.
 `CMakeLists.txt` overrides CMake's default Release flags (`-O3`) with `-O2 -DNDEBUG`.
-Options: `-DOB_PERF=ON`, `-DOB_SANITIZE=ON`. (Only `scripts/build.sh` has been tested so far.)
+Options: `-DOB_PERF=ON`, `-DOB_SANITIZE=ON`. Both build paths are exercised in CI (`.github/workflows/ci.yml`).
 
 ## Run
 
@@ -171,6 +181,17 @@ TAG=scrambled BENCH_ARGS="--ids scrambled" scripts/run_bench.sh   # 5 processes 
 `docs/report_details.md`: the supporting evidence behind it (data-quality checks, profile hot
 spots, substitute experiments, workload facts, and a claim → evidence table). Every number in
 both comes from a file in `results/`.
+
+## Limitations
+
+- **Sequential ids flatter hash tables.** The graded workload's ids rarely collide; the
+  scrambled-id and thin-book experiments exist to show how much that matters.
+- **No matching engine.** Orders only rest: add, cancel, BBO and depth. No crossing or fills.
+- **Bounded price band.** C's array assumes bids 50.00-99.99 and asks 100.01-150.00.
+- **WSL2 has no hardware counters.** Cycles, cache and branch counters are `n/s`; only timing,
+  page faults and software-sampled `perf record` were measured (`results/README.md`).
+- **Single run environment.** One machine (i7-13650HX, WSL2), single-threaded, no native Linux run.
+- Raw `perf annotate` output backing the report: [`results/wsl/annotate_*.txt`](results/wsl/).
 
 ## Implementations
 

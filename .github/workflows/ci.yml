@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build (release, -O2 -DNDEBUG)
+        run: scripts/build.sh
+      - name: Edge tests
+        run: ./build/edge_tests
+      - name: Verify A, B, C against the oracle
+        run: ./build/bench --verify
+
+  asan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build (ASan + UBSan)
+        run: scripts/build.sh asan
+      - name: Edge tests under sanitizers
+        run: ./build/edge_tests_asan
+      - name: Verify under sanitizers
+        run: ./build/bench_asan --verify
+
+  cmake:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure and build
+        run: |
+          cmake -S . -B build/cmake
+          cmake --build build/cmake
+      - name: Edge tests and verify
+        run: |
+          ./build/cmake/edge_tests
+          ./build/cmake/bench --verify

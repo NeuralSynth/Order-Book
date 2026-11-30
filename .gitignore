@@ -4,4 +4,4 @@ build/
 cmake-build-*/
 *.exe
 perf.data*
-.idea
+.idea/
