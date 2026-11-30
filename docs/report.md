@@ -1,6 +1,6 @@
 # Order Book: Results and Analysis
 
-**Authors:** Shreyas S [shreyas.24bcs10401@sst.scaler.com](mailto:shreyas.24bcs10401@sst.scaler.com) 24BCS10401
+**Authors:** Shreyas S
 
 **Setup.** Intel i7-13650HX laptop, Ubuntu 26.04 under WSL2, g++ 15.2 `-std=c++17 -O2
 -DNDEBUG`, perf 7.0.14. Graded workload: 1,000,000 ops (seed 42; 70% add, 20% cancel, 10% BBO)
