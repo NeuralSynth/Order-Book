@@ -18,7 +18,7 @@ Detailed measurements and checks behind the analysis in `docs/report.md`. All fi
 | Repetition             | Timing: median of 5 separate processes (`scripts/run_bench.sh`). Counters: `perf stat -r 5`.                                                                                                                                                                                     |
 | Correctness            | `results/wsl/verify.txt`: A, B, C (and C from a 16-slot table) identical to the oracle on every op, graded + thin-book workloads. `results/wsl/sanitizer.txt`: same checks under AddressSanitizer + UBSan, 0 errors. All 15 timed processes printed checksum `cfa9e743f13cd8a8`. |
 
-Methodology details: README "Benchmark methodology" and "Profiling".
+Methodology details: README "Benchmark methodology" and "Profiling"; design reasons: `docs/DESIGN_RATIONALE.md`.
 
 ## 2. Results
 
@@ -52,7 +52,7 @@ No native Linux machine was available, and the WSL2 kernel exposes software even
 reported as not supported rather than estimated. Section 2.3 lists
 the substitute evidence used instead.
 
-Big-O per implementation: README → `docs/decisions.md`.
+Big-O per implementation: `docs/ARCHITECTURE.md` (Complexity).
 
 ### 2.1 Data-quality notes (facts about the measurements)
 
@@ -213,4 +213,4 @@ scrambled-id and thin-book runs are non-graded variants, reported separately in 
 | C has the best tails (p99.9 add/cancel, max)                 | `wsl/latency_{A,B,C}.txt`: p99.9 cancel 4,744 / 13,064 / 394 ns; max add 8.3 / 1.1 / 0.16 ms          | Supported for one run each; per-op pass (C inflated); WSL noise        |
 | A and B fault during the timed run, C before it              | code (`BookC::reset_table` in the constructor; heap growth in A/B) + `wsl/perf_summary.md`            | Inferred, not measured (no `perf record -e page-faults`)               |
 | C stays fastest on the thin-book variant                     | `wsl/bench_summary_thin.txt`: 69.38 / 93.90 / 31.71 ms                                                | Supported (non-graded)                                                 |
-| Deploy C under a fixed narrow band, otherwise A              | combines the rows above                                                                               | Authors' judgement: check that you agree                               |
+| Deploy C under a fixed narrow band, otherwise A              | combines the rows above                                                                               | Authors' judgement                                                     |

@@ -1,8 +1,8 @@
 # Architecture
 
 How the code is organised and how the pieces fit together. For *why* each choice was made,
-see [design_rationale.md](DESIGN_RATIONALE.md). For measurements, see [report.md](report.md);
-for the working log with the raw evidence, see [decisions.md](decisions.md).
+see [DESIGN_RATIONALE.md](DESIGN_RATIONALE.md). For measurements, see [report.md](report.md)
+and [report_details.md](report_details.md).
 
 ## 1. What the system is
 
@@ -50,7 +50,7 @@ scripts/
 CMakeLists.txt         equivalent build, -O2 forced
 .github/workflows/     CI: build, edge tests, verify, ASan/UBSan, CMake
 results/               raw evidence (wsl/ = graded measurements, windows-dryrun/ = smoke run)
-docs/                  report, report details, decisions log, this file, rationale
+docs/                  ARCHITECTURE, DESIGN_RATIONALE, report, report_details
 ```
 
 ## 3. Layered view
@@ -150,6 +150,27 @@ slots_   [ id | qty | tick ] x 2^21              16 B each, 4 per cache line
 
 Bids search only downward and asks only upward from their own cached index, so the shared
 bitmap never mixes the two sides. Index 5000 (price 100.00) is never set.
+
+### Complexity
+
+N = live orders, L = levels on a side (at most 5,000), d = min(depth, levels on that side).
+
+| Operation     | A                                       | B                                                | C                                              |
+|---------------|-----------------------------------------|--------------------------------------------------|------------------------------------------------|
+| add_order     | O(log L) + O(1) avg hash insert         | O(log N) + O(log L), + O(L) shift for a new level | O(1) expected; O(N) once per table doubling    |
+| cancel_order  | O(1) avg hash + O(log L) tree find      | O(log N) + O(log L), + O(L) shift if level empties | O(1) expected; bitmap search of at most 5 words |
+| get_bbo       | O(1)                                    | O(1)                                             | O(1)                                           |
+| get_bids/asks | O(d)                                    | O(d)                                             | O(d), one bitmap search per level              |
+
+Caveats behind the entries:
+* **A.** Hash insert is O(1) *amortised average*. A rehash makes one insert O(N), and heavy
+  collisions make it O(N) worst case. Nothing is reserved, so rehashes happen during a run.
+  `begin()` is O(1) because libstdc++ caches the leftmost node; the standard guarantees
+  constant-time `begin()` for all containers anyway. `map::erase(iterator)` is amortised O(1).
+* **B.** Adding or removing a level shifts every *better* level, so it is O(L) worst case. In
+  the graded run new levels appear only during warm-up (13,845 times, all before op ~161k).
+* **C.** Hash insert is expected O(1) at load at most 0.5 and O(N) worst case if ids cluster
+  badly. The bitmap search is O(range / 64), a constant for the fixed 10,001-tick range.
 
 ## 6. Interface enforcement without inheritance
 

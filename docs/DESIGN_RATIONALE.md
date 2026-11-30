@@ -2,8 +2,8 @@
 
 Each decision below is written as **Decision → Cause → Alternatives rejected → Consequence /
 cost**. The *cause* is the reason the decision follows from the problem, not just a
-preference. Measured evidence is not repeated here: it lives in [report.md](report.md) and
-[decisions.md](decisions.md), which this file points to. Architecture is described in
+preference. Measurements are summarised in [report.md](report.md), with the supporting
+evidence in [report_details.md](report_details.md). Structure and complexity are described in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
 Where a claim is a hypothesis or an expectation rather than something measured, it says so.
@@ -38,7 +38,7 @@ Where a claim is a hypothesis or an expectation rather than something measured, 
 
 ### D3. Three implementations that differ in every aspect
 * **Decision.** A, B and C differ pairwise in order store, level store, best-price method and
-  cancel path (table in `decisions.md`).
+  cancel path (comparison table in [ARCHITECTURE.md](ARCHITECTURE.md) §5).
 * **Cause.** The point is to compare designs. If two shared a component, a result could not be
   attributed: a speed difference might come from either part. Making each component differ
   lets the profile say which choice carried the cost.
@@ -68,8 +68,27 @@ Where a claim is a hypothesis or an expectation rather than something measured, 
   almost never run, the benchmark mostly measures *lookups*: the order store and the level
   lookup. Design effort and explanation therefore concentrate there, and the report states the
   limitation instead of claiming the rare paths were exercised.
-* **Consequence for verification.** A planted bug in the rarely-run path passed the graded
-  workload, so verification gained a thin-book workload that forces those paths (D17).
+* **Evidence.** Counts from replaying the graded workload (seed 42, 1M ops) through the oracle.
+  They are not timings (`bench --verify` prints them):
+
+  | Property                          | Value                                                  |
+  |-----------------------------------|--------------------------------------------------------|
+  | Live orders at end                | 501,168                                                |
+  | Non-empty levels at end           | 5,000 / 5,000 bid, 5,000 / 5,000 ask                   |
+  | Levels created (empty → non-empty)| 13,845                                                 |
+  | Levels emptied (non-empty → empty)| 3,845, all before op 160,755; none in the second half |
+  | Best level emptied by a cancel    | 1 (bid), 5 (ask) in 1M ops                             |
+
+  The first estimate (coupon-collector: every level filled after ~5000 · ln 5000 ≈ 42k adds per
+  side, so an emptied level is then very rare) is confirmed, and the real run saturates even
+  earlier than that suggests.
+* **What the profiles say.** For cancel, the order-store lookup carries the cost in A and B
+  (B: `std::map<id>::find` 32.5% of samples against under 2% for its level search; A: hash
+  bucket search 10.8% against 3.4% for its level lookup). For **add in A** it does not: the two
+  level-map lookups take 21.9%, more than the hash insert (7.1%). The assumption that A's add is
+  allocation-bound was wrong (`malloc` + `free` ≈ 1.2%). Details are in `report_details.md` §2.2.
+* **Consequence for verification.** A planted bug in a rarely-run path passed the graded
+  workload, so verification gained a thin-book workload that forces those paths (D23).
 
 ### D6. Never reserve A's hash table
 * **Decision.** `BookA` does not call `reserve()`.
@@ -225,8 +244,27 @@ Where a claim is a hypothesis or an expectation rather than something measured, 
   passed the graded verify alone. So `--verify` also replays 200k ops at 45/45/10 (which keeps the
   book thin and empties levels constantly), with scrambled ids (which spread over the 64-bit
   range), and runs C again from a 16-slot table (which forces long probe chains and wraparound).
-* **Evidence.** A table of planted bugs, each of which made `--verify` and the edge tests fail,
-  is in `decisions.md`. Some are caught only by one of these three mechanisms.
+  The thin run is 200k ops (seed 43) that leave a book of a few hundred orders, with 87,749
+  level emptyings and 1,513 best-level emptyings. It is verification-only, never benchmarked.
+* **Evidence.** The verifier was tested with bugs planted in scratch copies (never committed).
+  Every one made both `edge_tests` and `--verify` exit 1:
+
+  | Impl | Planted bug                               | Caught by `--verify` in       |
+  |------|-------------------------------------------|-------------------------------|
+  | A    | emptied level at 150.00 never erased      | thin-book                     |
+  | A    | cancel subtracts 1 too few when qty is 37 | graded (deep check)           |
+  | A    | best bid read from second level           | graded                        |
+  | B    | best level never erased                   | graded                        |
+  | B    | depth walks worst-first                   | graded                        |
+  | B    | `lower_bound` → `upper_bound`             | graded                        |
+  | C    | next best ask skips the adjacent tick     | thin-book                     |
+  | C    | summary bit never cleared                 | graded (invariants)           |
+  | C    | backward shift ignores table wraparound   | thin-book, 16-slot table only |
+  | C    | no backward shift at all                  | thin-book                     |
+  | C    | new better bid not cached                 | graded                        |
+
+  The wraparound bug is the case that needs the small table, and the shift-condition bugs are
+  why scrambled ids matter: with sequential ids and a 2M-slot table, C's deletion code barely runs.
 
 ### D24. Edge tests, run on every book including the oracle
 * **Cause.** Hand-written cases (empty book, depth above level count, cancel of unknown and
@@ -302,6 +340,14 @@ Where a claim is a hypothesis or an expectation rather than something measured, 
   (hash-friendliness and rare paths), but they are not what the task specifies. They are
   reported in separate rows and files so the graded numbers stay clean, and the graded code
   path and checksum are unchanged by them.
+
+### D35. Fold every result into a checksum
+* **Decision.** The harness folds every BBO, depth result and cancel result into an FNV-style
+  checksum (prices as raw bits) and exits non-zero if it differs between runs, passes or
+  implementations.
+* **Cause.** Without a consumer for the results the compiler could delete the work being timed.
+  The checksum is also a cheap cross-check: it is identical for A, B and C on the graded
+  workload (`cfa9e743f13cd8a8` with libstdc++), consistent with `--verify`.
 
 ---
 

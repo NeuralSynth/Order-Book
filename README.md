@@ -89,36 +89,6 @@ is identical for A, B and C. Also note the `Clock:` granularity line.
   cache-misses / cache-references × 100. Unsupported counters are shown as `n/s` and listed
   in `results/perf_unsupported.txt`, never estimated.
 
-## Interface changes
-
-- **Public API unchanged.** Prices stay `double` at the API boundary, as specified.
-- **Internally, prices are integer ticks** (`Tick = int32_t`, 1 tick = 0.01),
-  converted once with `std::llround(price * 100)` (see `include/types.h`). Floating-point
-  map keys and comparisons are unsafe (`100.01 * 100` may be `10000.999...`).
-- **Preconditions** (asserted in debug builds, not checked in release builds):
-  `add_order` IDs are new, prices lie in the side's band (bids 50.00–99.99, asks
-  100.01–150.00; 100.00 is never valid), `1 <= qty <= INT32_MAX` (the upper bound comes
-  from C packing qty into 32 bits); `depth >= 0`.
-- No virtual interface: the harness is templated on the book type, so calls in the
-  timed loop are direct.
-
-## Verification
-
-`--verify` replays two workloads through each implementation in lockstep with a
-deliberately naive oracle (`src/oracle.h`). After every op it compares the BBO,
-`get_bids(10)`, `get_asks(10)` and every cancel result. Periodically it compares full
-depth and runs the book's `check_invariants()`. The first mismatch prints the op
-index, the op, and expected vs actual, and the exit code is non-zero.
-
-1. **graded**: the benchmark workload (1M ops, seed 42, 70/20/10).
-2. **thin-book**: verification only, 200k ops, seed 43, 45/45/10, scrambled 64-bit ids.
-   The graded workload fills every price level early and almost never empties one again,
-   and its sequential ids rarely collide in a hash table. This second workload exercises
-   the empty-level, best-price-change and hash-collision paths (see `docs/decisions.md`).
-
-C is verified twice: with its default 2M-slot hash table, and starting from a 16-slot
-table so that growth and long probe chains are exercised.
-
 ## Benchmark methodology
 
 ```bash
@@ -175,12 +145,17 @@ TAG=scrambled BENCH_ARGS="--ids scrambled" scripts/run_bench.sh   # 5 processes 
 - `--mix` / `--ids` select non-graded workloads. `bench` prints a NON-GRADED warning for any
   workload other than the graded one; report those numbers separately.
 
-## Report
+## Documentation
 
-`docs/report.md`: the 1.5-page report (results table and answers to 11.1–11.6).
-`docs/report_details.md`: the supporting evidence behind it (data-quality checks, profile hot
-spots, substitute experiments, workload facts, and a claim → evidence table). Every number in
-both comes from a file in `results/`.
+| Document | Contents |
+|----------|----------|
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Code layout, data model, the three implementations, complexity, verification and benchmark design |
+| [`docs/DESIGN_RATIONALE.md`](docs/DESIGN_RATIONALE.md) | Why each design decision was made: cause, rejected alternatives, cost |
+| [`docs/report.md`](docs/report.md) | The 1.5-page report: results table and analysis (11.1–11.6) |
+| [`docs/report_details.md`](docs/report_details.md) | Evidence behind the report: data-quality checks, profiles, substitute experiments, claim → evidence table |
+| [`results/README.md`](results/README.md) | What each raw result file is and how it was produced |
+
+Every number in the report comes from a file in `results/`.
 
 ## Limitations
 
@@ -193,59 +168,3 @@ both comes from a file in `results/`.
 - **Single run environment.** One machine (i7-13650HX, WSL2), single-threaded, no native Linux run.
 - Raw `perf annotate` output backing the report: [`results/wsl/annotate_*.txt`](results/wsl/).
 
-## Implementations
-
-The three designs differ in all four required aspects. The full rationale, rejected
-alternatives and caveats on each Big-O entry are in `docs/decisions.md`.
-
-|       | Orders                          | Levels                             | Best price                     | Cancel lookup               |
-|-------|---------------------------------|------------------------------------|--------------------------------|-----------------------------|
-| **A** | `std::unordered_map`            | `std::map` per side                | `begin()`                      | hash lookup → tree find     |
-| **B** | `std::map<id>`                  | sorted `std::vector`, best at back | `back()`                       | tree lookup → binary search |
-| **C** | open-addressing hash, pre-sized | flat 10,001-slot array             | cached tick + two-level bitmap | hash probe → array index    |
-
-Notation: N = live orders, L = levels on a side (≤ 5,000), d = min(depth, levels).
-
-### A: tree levels + chained-hash orders (`include/book_a.h`)
-
-Orders are separately allocated hash-table nodes (`id → {side, tick, qty}`). Each side's
-levels are a red-black tree keyed by tick (bids ordered by `std::greater`), holding
-`{qty, count}`. The best price is the tree's leftmost node. Cancel finds the order by hash,
-then its level by tree lookup, subtracts the qty, and erases the level when its count reaches 0.
-
-| Operation           | Complexity                                              |
-|---------------------|---------------------------------------------------------|
-| add_order           | O(log L) + O(1) average (hash insert; O(N) on a rehash) |
-| cancel_order        | O(1) average + O(log L)                                 |
-| get_bbo             | O(1)                                                    |
-| get_bids / get_asks | O(d)                                                    |
-
-### B: sorted-vector levels + tree orders (`include/book_b.h`)
-
-Orders are nodes in a red-black tree keyed by id. Each side's levels are a contiguous
-sorted vector of `{tick, qty, count}` ordered worst → best, so the best level is `back()`.
-Cancel finds the order by tree lookup, then its level by binary search, and erases the level
-if it empties (shifting every better level).
-
-| Operation           | Complexity                                                     |
-|---------------------|----------------------------------------------------------------|
-| add_order           | O(log N) + O(log L), + O(L) shift when the tick is a new level |
-| cancel_order        | O(log N) + O(log L), + O(L) shift when the level empties       |
-| get_bbo             | O(1)                                                           |
-| get_bids / get_asks | O(d)                                                           |
-
-### C: direct-indexed levels + bitmap + open-addressing orders (`include/book_c.h`)
-
-Orders are 16-byte slots in a pre-sized open-addressing table (linear probing, Fibonacci
-hashing, backward-shift deletion; doubles above load 0.5). Levels are one array slot per
-tick (`index = tick − 5000`). The best bid and ask indexes are cached. When the best level
-empties, a two-level bitmap (157 words + 3 summary words) finds the next one with clz/ctz.
-Cancel probes the table, indexes the array directly, and updates the bitmap and cached best
-if needed.
-
-| Operation           | Complexity                                                       |
-|---------------------|------------------------------------------------------------------|
-| add_order           | O(1) expected (O(N) once per table doubling)                     |
-| cancel_order        | O(1) expected (bitmap search ≤ 5 words for the fixed tick range) |
-| get_bbo             | O(1)                                                             |
-| get_bids / get_asks | O(d)                                                             |

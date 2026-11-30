@@ -1,4 +1,4 @@
-// edge_tests.cpp — hand-written edge cases from AGENT.md §4, run against each book.
+// edge_tests.cpp — hand-written edge cases, run against each book.
 //
 //   edge_tests            run the oracle and every implemented book
 //   edge_tests OABC       run any subset (O = oracle)
